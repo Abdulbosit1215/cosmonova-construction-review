@@ -1,8 +1,110 @@
 # Construction Change Review Queue — New Tashkent Sentinel-2 Pilot
 
+By team **COSMONOVA** for Uzspace Challenge 2.
+
 An end-to-end, locally runnable geospatial web application and deep-learning change-detection pipeline for **Uzspace Challenge 2 (New Tashkent / Yangi Toshkent)**. Built for municipal planning, cadastral, and construction oversight officers to prioritize substantial physical construction-related changes between **17 August 2023** and **16 August 2025** across the ~527.0 km² Eastern Perimeter of Tashkent (`01_aoi/pilot_boundary.gpkg`, `EPSG:32642`).
 
 > **Legal & Methodological Guardrail:** Every flagged alert uses `status = requires_review`; analyst triage is a separate column. Satellite imagery detects physical surface alteration only and never establishes legal approval, permitting status, or ownership. All candidate sites represent physical locations only, and OpenStreetMap layers are provided strictly for spatial context.
+
+---
+
+## Install and set up
+
+The app is a FastAPI backend that serves a React map frontend. It needs three things that are **not in this repository** because of their size:
+
+| What | Size | Where it comes from |
+|---|---|---|
+| Uzspace Challenge 2 data pack (`uzspace_ch2_new_tashkent_pack`) | ~115 MB | The challenge organisers' download |
+| `cache/` (preprocessed rasters and model probabilities) | ~1.1 GB | Built by the pipeline (step 4), or copied from a team member |
+| `weights/` (pretrained models) | ~470 MB | Downloaded automatically by the pipeline |
+
+### 1. Get the code
+
+```powershell
+git clone https://github.com/Abdulbosit1215/cosmonova-construction-review.git
+cd cosmonova-construction-review
+```
+
+### 2. Get the data pack
+
+Unzip `uzspace_ch2_new_tashkent_pack.zip` anywhere. Note the folder that directly contains `01_aoi/`, `04_validation/` and `05_templates/`; that is your **data pack folder**. Never commit it.
+
+If a team member already has a built `cache/` folder, copy it into the repo root now and skip step 4.
+
+### 3a. Run with Docker (simplest)
+
+Needs [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+
+```powershell
+# Tell Compose where the data pack is (use forward slashes)
+"DATA_PACK_HOST=C:/path/to/uzspace_ch2_new_tashkent_pack/uzspace_ch2_new_tashkent_pack" | Out-File -Encoding utf8 .env
+
+# Only if cache\ is empty: build it (CPU only, slow; downloads the weights)
+docker compose --profile pipeline run --rm pipeline
+
+# Start the app
+docker compose up --build -d
+```
+
+Open http://localhost:8000. Stop it with `docker compose down`.
+
+### 3b. Run without Docker
+
+Needs Python 3.12 and Node.js 20 or newer. [`uv`](https://docs.astral.sh/uv/) is recommended but plain `pip` works.
+
+```powershell
+# Python environment for the web app
+uv venv .venv --python 3.12
+uv pip install --python .venv\Scripts\python.exe -r requirements.txt
+
+# Build the frontend (served by the backend from frontend/dist)
+cd frontend
+npm install
+npm run build
+cd ..
+
+# Point the app at the data pack
+$env:DATA_PACK_DIR = "C:\path\to\uzspace_ch2_new_tashkent_pack\uzspace_ch2_new_tashkent_pack"
+$env:PYTHONPATH = (Get-Location).Path
+```
+
+### 4. Build the cache (only if you do not have `cache/`)
+
+The pipeline needs PyTorch. Use the CUDA build if you have an NVIDIA GPU, otherwise the CPU build:
+
+```powershell
+uv pip install --python .venv\Scripts\python.exe torch torchvision --index-url https://download.pytorch.org/whl/cpu
+uv pip install --python .venv\Scripts\python.exe -r requirements-pipeline.txt
+.venv\Scripts\python.exe -m backend.pipeline.run_pipeline
+```
+
+This downloads the weights into `weights/`, writes `cache/`, tunes the defaults on the 8 development points only, and writes the deliverables to `outputs/`. To rebuild only `outputs/` from an existing cache: `python -m backend.pipeline.run_pipeline --outputs-only --skip-tune`.
+
+### 5. Start the app
+
+```powershell
+.venv\Scripts\uvicorn.exe backend.app:app --host 127.0.0.1 --port 8000
+```
+
+Open http://127.0.0.1:8000. If the page says setup is required, open http://127.0.0.1:8000/api/health: it reports whether the data pack and the cache were found.
+
+### 6. Run the tests
+
+```powershell
+.venv\Scripts\python.exe -m pip install pytest
+.venv\Scripts\python.exe -m pytest -q
+```
+
+### Configuration
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DATA_PACK_DIR` | none | Data pack folder (required) |
+| `CACHE_DIR` | `cache` | Preprocessed rasters |
+| `WEIGHTS_DIR` | `weights` | Pretrained model weights |
+| `OUTPUTS_DIR` | `outputs` | Challenge deliverables (CSV, GeoJSON, GPKG) |
+
+Relative paths are resolved from the repo root. `.env.example` lists them. The detailed setup notes are under [Local Setup & Execution](#local-setup--execution) and [Run with Docker](#4-run-with-docker).
 
 ---
 

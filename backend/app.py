@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import tempfile
 from contextlib import asynccontextmanager
 from functools import lru_cache
@@ -288,6 +289,7 @@ def get_wayback_metadata(
 
 
 _ANALYZE_CACHE: dict = {}
+_ANALYZE_CACHE_SIZE = int(os.environ.get("ANALYZE_CACHE_SIZE", "8"))  # lower on small hosts
 
 
 @app.post("/api/analyze")
@@ -324,7 +326,7 @@ def analyze(req: AnalyzeRequest) -> dict:
         "geojson": res["geojson"],
     }
     _ANALYZE_CACHE[key] = (geoms, out)
-    while len(_ANALYZE_CACHE) > 8:
+    while len(_ANALYZE_CACHE) > _ANALYZE_CACHE_SIZE:
         _ANALYZE_CACHE.pop(next(iter(_ANALYZE_CACHE)))
     return out
 

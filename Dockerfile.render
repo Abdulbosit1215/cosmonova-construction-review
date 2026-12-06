@@ -1,0 +1,47 @@
+# syntax=docker/dockerfile:1
+#
+# Render free web service (512 MB, 0.1 CPU). Same app as the `serve` target in Dockerfile,
+# with the data pulled at build time from a PRIVATE Hugging Face dataset (it is not in Git).
+#
+# Render settings:
+#   Dockerfile path: ./Dockerfile.render
+#   Environment variables (Render passes them to the build as build args):
+#     HF_TOKEN       read-only Hugging Face token with access to the dataset (set it in the dashboard, never in Git)
+#     HF_DATA_REPO   dataset id, default Abdulbosit/cosmonova-app-data (contains cache/ and pack/, no cadastre)
+# Without the cadastre the ranking uses the documented v2 priority fallback (see README).
+
+FROM node:22-alpine AS frontend
+WORKDIR /src/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
+FROM python:3.12-slim AS data
+ARG HF_TOKEN
+ARG HF_DATA_REPO=Abdulbosit/cosmonova-app-data
+RUN pip install --no-cache-dir "huggingface_hub>=0.30" \
+ && test -n "$HF_TOKEN" || (echo "HF_TOKEN is not set: add it as an environment variable in Render" && exit 1)
+RUN python -c "import os; from huggingface_hub import snapshot_download; snapshot_download(os.environ['HF_DATA_REPO'], repo_type='dataset', local_dir='/data', token=os.environ['HF_TOKEN'], allow_patterns=['cache/*', 'pack/**'])" \
+ && ls /data/cache | head -40
+
+FROM python:3.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
+    PYTHONPATH=/app DATA_PACK_DIR=/app/data/pack CACHE_DIR=/app/cache \
+    WEIGHTS_DIR=/app/weights OUTPUTS_DIR=/app/outputs \
+    RASTER_MMAP=1 ANALYZE_CACHE_SIZE=1 MALLOC_ARENA_MAX=2 \
+    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 GDAL_CACHEMAX=32
+RUN useradd --create-home --uid 1000 app
+WORKDIR /app
+COPY requirements.txt ./
+RUN pip install -r requirements.txt
+COPY --chown=app:app backend/ backend/
+COPY --chown=app:app audit/ audit/
+COPY --chown=app:app outputs/ outputs/
+COPY --from=data --chown=app:app /data/cache cache/
+COPY --from=data --chown=app:app /data/pack data/pack/
+COPY --from=frontend --chown=app:app /src/frontend/dist frontend/dist
+RUN mkdir -p /app/weights && chown app:app /app/weights
+USER app
+EXPOSE 10000
+CMD ["sh", "-c", "uvicorn backend.app:app --host 0.0.0.0 --port ${PORT:-10000} --workers 1"]

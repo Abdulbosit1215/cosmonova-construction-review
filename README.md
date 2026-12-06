@@ -110,6 +110,10 @@ Open http://127.0.0.1:8000. If the page says setup is required, open http://127.
 | `CACHE_DIR` | `cache` | Preprocessed rasters |
 | `WEIGHTS_DIR` | `weights` | Pretrained model weights |
 | `OUTPUTS_DIR` | `outputs` | Challenge deliverables (CSV, GeoJSON, GPKG) |
+| `RASTER_MMAP` | `0` | `1` memory-maps the cached rasters instead of reading them into RAM (same results, for hosts with about 512 MB) |
+| `ANALYZE_CACHE_SIZE` | `8` | How many recent analysis results the server keeps in memory |
+
+`Dockerfile.render` builds the app for a small host such as Render's free plan. It downloads `cache/` and the data pack at build time from a private Hugging Face dataset using an `HF_TOKEN` build variable, and that build has no cadastre layer.
 
 Relative paths are resolved from the repo root. `.env.example` lists them. The detailed setup notes are under [Local Setup & Execution](#local-setup--execution) and [Run with Docker](#4-run-with-docker).
 
@@ -219,7 +223,7 @@ plots and agricultural land) to add context to the review card. It is a **contex
 
 **Important limits.**
 1. The cadastre snapshot (Dec 2026) is **newer** than the 2025-08-16 image. "Registered building" means a parcel with a building was registered by Dec 2026, not that the construction was legal when it was built, and not that it was unregistered at the time.
-2. "No parcel" means no parcel in the downloaded layers; it does not prove illegality (roads, public land, data gaps and unregistered legacy plots also appear this way).
+2. "No parcel" means no parcel in the downloaded layers; it does not prove that anything was built without permission (roads, public land, data gaps and unregistered legacy plots also appear this way).
 3. Measured effect (AI visual labels, same method as the audit above): on 102 labelled sites, 0 of 17 sites on registered farmland were construction, and 13 of 34 sites with no parcel were. On the ranked queue the cadastre-aware version scored **14/20 construction in the top 20 (0.70, Wilson 95 % 0.48-0.85)** and 29/50 in the top 50 (0.58), against 15/20 (0.75) and 30/50 (0.60) before. That difference is one site and is **not** an improvement at the top of the queue; the cadastre mainly adds explanation and pushes farmland parcels further down. Details: `audit/precision_at_k_cadastre.json`, labels `audit/audit_labels_D.csv`.
 
 ## AI disclosure

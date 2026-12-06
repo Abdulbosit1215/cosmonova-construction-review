@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -134,6 +135,15 @@ def fuse_score(prob_btc, prob_siam_sr, spectral_score, ag_soil_score, field_pixe
     return score
 
 
+# RASTER_MMAP=1 memory-maps the cached rasters instead of reading them into RAM. Pages are then
+# file-backed and reclaimable, so the app fits small hosts (about 512 MB). Results are identical.
+_RASTER_MMAP = os.environ.get("RASTER_MMAP", "0") == "1"
+
+
+def _load_raster(path: Path) -> np.ndarray:
+    return np.load(path, mmap_mode="r" if _RASTER_MMAP else None)
+
+
 class ChangeDetectionEngine:
     """In-memory raster cache + real-time vectorization & diagnostic engine."""
 
@@ -145,23 +155,23 @@ class ChangeDetectionEngine:
         self.height = int(self.meta["height"])
         self.width = int(self.meta["width"])
 
-        self.valid_mask: np.ndarray = np.load(cache / "valid_mask.npy")
-        self.prob_btc: np.ndarray = np.load(cache / "prob_btc_oscd.npy")
-        self.prob_siam_sr: np.ndarray = np.load(cache / "prob_siamunet_sr.npy")
-        self.spectral_score: np.ndarray = np.load(cache / "spectral_score.npy")
-        self.ag_soil_score: np.ndarray = np.load(cache / "ag_soil_score.npy")
-        self.delta_ndbi: np.ndarray = np.load(cache / "delta_ndbi.npy")
-        self.delta_bsi: np.ndarray = np.load(cache / "delta_bsi.npy")
-        self.delta_ndvi: np.ndarray = np.load(cache / "delta_ndvi.npy")
-        self.delta_bright: np.ndarray = np.load(cache / "delta_bright.npy")
-        self.cva_mag: np.ndarray = np.load(cache / "cva_mag.npy")
-        self.ndvi_p1: np.ndarray = np.load(cache / "ndvi_p1.npy")
-        self.bright_p2: np.ndarray = np.load(cache / "bright_p2.npy")
-        self.dist_to_road_m: np.ndarray = np.load(cache / "dist_to_road_m.npy")
+        self.valid_mask: np.ndarray = _load_raster(cache / "valid_mask.npy")
+        self.prob_btc: np.ndarray = _load_raster(cache / "prob_btc_oscd.npy")
+        self.prob_siam_sr: np.ndarray = _load_raster(cache / "prob_siamunet_sr.npy")
+        self.spectral_score: np.ndarray = _load_raster(cache / "spectral_score.npy")
+        self.ag_soil_score: np.ndarray = _load_raster(cache / "ag_soil_score.npy")
+        self.delta_ndbi: np.ndarray = _load_raster(cache / "delta_ndbi.npy")
+        self.delta_bsi: np.ndarray = _load_raster(cache / "delta_bsi.npy")
+        self.delta_ndvi: np.ndarray = _load_raster(cache / "delta_ndvi.npy")
+        self.delta_bright: np.ndarray = _load_raster(cache / "delta_bright.npy")
+        self.cva_mag: np.ndarray = _load_raster(cache / "cva_mag.npy")
+        self.ndvi_p1: np.ndarray = _load_raster(cache / "ndvi_p1.npy")
+        self.bright_p2: np.ndarray = _load_raster(cache / "bright_p2.npy")
+        self.dist_to_road_m: np.ndarray = _load_raster(cache / "dist_to_road_m.npy")
 
         def _opt(name: str) -> np.ndarray | None:
             f = cache / f"{name}.npy"
-            return np.load(f) if f.exists() else None
+            return _load_raster(f) if f.exists() else None
 
         # Extra features (backend/pipeline/extra_features.py). The engine still works without them.
         self.field_pixel: np.ndarray = _opt("field_pixel")

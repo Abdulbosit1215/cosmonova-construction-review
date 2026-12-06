@@ -32,3 +32,4 @@ server.err.log
 server.log
 server.err.log
 _run.log
+conversation-graph/

@@ -114,7 +114,7 @@ Relative paths are resolved from the repo root. `.env.example` lists them. The d
 2. **Fusion.** Two sources are fused with a noisy-OR / linear blend: `blaz-r/BTC-B_oscd96` (pretrained Swin-B change model) and a deterministic SWIR spectral score (`dNDBI, dBSI, dNDVI, dBrightness, CVA`). Strong spectral evidence can pass on its own: on the development points the BTC network is ~0 on three of the four true changes, so requiring BTC would miss them. The Siamese U-Net on SEN2SR output is **demoted to weight 0** (its output is ~0 everywhere on this pair); its raster and slider remain for transparency.
 3. **Field-likeness (new).** The dominant false positive in this AOI is crop rotation (green crop in Aug 2023, tan stubble / fallow / plowed ground in Aug 2025). Three signals are combined into `field_pixel` (per pixel) and `ag_likelihood` (per site): a dry-stubble signature (`NDTI = (B11-B12)/(B11+B12)` and soil redness `(B04-B02)/(B04+B02)`), dark freshly plowed ground, and low local texture (3x3 brightness std; fields are homogeneous, building and earthwork sites are not). A spring-2025 scene (see below) adds the strongest crop signal: fields are green in spring, construction is not. Rectangularity (`area / minimum rotated rectangle area`) is computed per site in the engine but is **not** in the score: on audit set B it separated construction from non-construction sites barely above chance (AUC 0.57, 25 vs 20 sites).
 4. **Review tiers.** Each site gets tier **A** (`ag_likelihood < 0.40`, non-field signature, review first), **B** (mixed) or **C** (`>= 0.60`, probable harvest / fallow / plowing, review last). Tiers order the work; they do not remove sites, so recall stays visible.
-5. **Priority score (v2).** `0.30*evidence + 0.20*size + 0.25*(1-ag_likelihood) + 0.15*OSM adjacency + 0.10*texture`. The size term saturates at about 10 ha (`log10(1 + 10*ha)/2`, capped at 1), so a 700 ha blob cannot outrank a compact 5 ha building site by area alone. OSM adjacency is context only and is never evidence of change.
+5. **Priority score (v3, used in the outputs).** `0.27*evidence + 0.18*size + 0.20*(1-ag_likelihood) + 0.13*OSM adjacency + 0.07*texture + 0.15*cadastre` (cadastre term: see the cadastre section). Without `cache/cadastre_aoi.gpkg` the engine falls back to v2: `0.30*evidence + 0.20*size + 0.25*(1-ag_likelihood) + 0.15*OSM adjacency + 0.10*texture`. The size term saturates at about 10 ha (`log10(1 + 10*ha)/2`, capped at 1), so a 700 ha blob cannot outrank a compact 5 ha building site by area alone. OSM adjacency is context only and is never evidence of change.
 6. **Sub-zones for very large sites.** The 32 sites of 20 ha or more get review sub-zones (watershed on the distance transform, about 200 m seed spacing) in `outputs/review_zones.gpkg`. The official 8-connected sites in `candidate_sites.gpkg` are **unchanged** so `site_id`s still match across files.
 7. **Monday-morning path.** The **Top 20** tab shows one card per site: a before | after 10 m thumbnail with the outline, tier badge, site-specific reason, and a three-way **triage** (`Pending`, `Change confirmed`, `Not construction`). Triage is stored in the browser and exported with **Export top 20 + triage (CSV)**. It lives in its own `triage` column; the official `status` stays `requires_review` for every site. Full-queue exports (CSV, GeoJSON, GPKG, summary, validation, sub-zones) are one click each.
 8. **Live re-segmentation.** Threshold, bare-soil filter, field-likeness penalty, MMU, model mode and weights re-run thresholding, 8-connected polygonization in `EPSG:32642`, MMU filtering, ranking, KPIs and the 26-point check from cached rasters. Measured here: about 2-3 s per full analysis (1,985 sites), not sub-second.
@@ -126,12 +126,22 @@ Relative paths are resolved from the repo root. `.env.example` lists them. The d
 ### Review queue (defaults from the 8 development points, spring scene included)
 
 - **Defaults:** `hybrid`, `prob_threshold = 0.70`, `soil_suppression = 0.50`, `field_penalty = 0.15`, `mmu_m2 = 1000`, weights `(BTC 0.40, Siamese 0.00, spectral 0.60)`. Chosen by `backend/pipeline/tune_dev.py` on `04_validation/dev_examples.gpkg` only (3x2x3x5 = 90-cell grid, objective `TP - 1.5 FP - queue-size penalty`). Eight points cannot discriminate between many settings: the selected cell flags 2 of 4 dev changes and 0 of 3 unchanged; the other two score about 0.3 at the marked pixel and are missed.
-- **Queue:** `1,985` sites, `4,643.87 ha`. Tier A `725`, B `449`, C `811`. The top 50 are all tier A; ranks 51-100 are all A too.
+- **Queue:** `1,985` sites, `4,643.87 ha`. Tier A `597`, B `577`, C `811` (after the cadastre term moved registered farmland parcels from A to B). The top 100 are all tier A.
 - **MMU sensitivity** (same defaults): `1,000 m2 -> 1,985 sites`, `2,000 m2 -> 1,339`, `5,000 m2 -> 837`; total area `4,644 -> 4,558 -> 4,398 ha`. `1,000 m2` is kept because it is the challenge's stated minimum mapping unit; raise it in the UI if the queue is too long for the team.
 
 ### 26-point self-diagnostic (report-only, never used for tuning)
 
-`7` supported detections, `0` false positives, `3` missed changes, `10` correctly unchanged, `6` uncertain (sum `26`). This is a small, stratified, image-derived label set (10 positives): it is a sanity check, not an accuracy estimate, and the labels come from the same Sentinel-2 pair (with Sentinel-1 QA) rather than from field visits. The result was identical before and after adding the spring scene.
+`7` supported detections, `0` false positives, `3` missed changes, `10` correctly unchanged, `6` uncertain (sum `26`). This is a small, stratified, image-derived label set (10 positives): it is a sanity check, not an accuracy estimate, and the labels come from the same Sentinel-2 pair (with Sentinel-1 QA) rather than from field visits. The result was identical before and after adding the spring scene. Per-point results: `outputs/validation_results.csv`.
+
+| Category | Count | Points | Example location and notes |
+|---|---|---|---|
+| Supported detections | 7 | VAL-01, 04, 05, 07, 08, 09, 10 | **VAL-05** falls inside `CHG-0041` (rank 41, tier A, 659 ha earthworks; BTC 1.00, spectral 1.00, dNDVI -0.69). **VAL-01** is inside `CHG-0319` (0.6 ha building footprint, tier A). Caveat: **VAL-04, 07, 08, 09 are flagged but sit in tier C** (ranks 409-1181): these are earthworks on former cropland that was green in the 3 May 2025 spring scene (spring NDVI 0.32-0.95), so the field-likeness feature pushes them to the end of the queue. |
+| False positives | 0 | none | No unchanged point lies inside or within 10 m of a site. |
+| Missed changes | 3 | VAL-02, 03, 06 | **VAL-02** (70 m from `CHG-0951`) and **VAL-03** (123 m from `CHG-0240`): BTC is 0.00 and the spectral score (0.66-0.68) is cut by the field-likeness penalty (field 0.65-0.73, spring NDVI 0.58-0.77), the same post-May cropland case as above; VAL-03's reference patch is only 1,700 m2. **VAL-06**: weak optical signal (spectral 0.08, dNDVI -0.11, dBright +0.04) although Sentinel-1 VV rose +4.1 dB, i.e. a vertical structure that Sentinel-2 alone does not see. |
+| Correctly unchanged | 10 | VAL-11 to VAL-20 | Vegetated and urban controls, 47-664 m from the nearest site. Closest: **VAL-14**, 47 m from the edge of `CHG-0041` (spectral 0.16 at the point). |
+| Uncertain cases | 6 | VAL-21 to VAL-26 | All six have `suggested_label = uncertain` (ambiguous bare soil or very small patches, reference patch 0-300 m2). **VAL-21** is 15 m from `CHG-0783` (spectral 0.70, dNDBI -0.34), just outside the 10 m rule; **VAL-24** has a +5.4 dB VV rise but almost no optical change. |
+
+What the check shows: no false positives at this sample, and the misses and the tier-C detections share one cause, construction on land that was cropland in spring 2025. Values above are read from the cached rasters at each point (`prob_btc_oscd`, `spectral_score`, `field_pixel`, `ndvi_spring`) and from the pack's own `s1_vv_diff_db` column; Sentinel-1 is not used by the detector.
 
 ### Precision audit of the ranked queue (`audit/`)
 
@@ -167,7 +177,8 @@ The 26 points say little about the queue as a whole, so ranked sites were inspec
 | `NDTI` centre `0.09` / scale `0.03`, redness centre `0.28` / scale `0.04`, dark-ground brightness `0.165`, texture centre `0.022` / scale `0.006`, prior-crop NDVI `0.45` | hand-set | Chosen by inspecting audit set A (50 sites, `audit/`) against typical post-harvest stubble signatures; **not fitted** and not cross-validated |
 | Spring NDVI centre `0.40` / scale `0.08` | hand-set | Typical NDVI of green cropland in Apr-May; sanity-checked on pixels that are green in 2023 and dry in 2025 (62% of them have spring NDVI above 0.40) but not fitted |
 | Site tier cut-offs `0.40` / `0.60` | hand-set | Set after looking at audit set A (before the spring scene existed); not re-tuned |
-| Priority weights `0.30/0.20/0.25/0.15/0.10`, size saturation at about 10 ha | hand-set | Judgement about what a reviewer should see first; no sensitivity study beyond the audit |
+| Priority weights v3 `0.27/0.18/0.20/0.13/0.07` + cadastre `0.15` (v2 fallback `0.30/0.20/0.25/0.15/0.10`), size saturation at about 10 ha | hand-set | Judgement about what a reviewer should see first; no sensitivity study beyond the audit |
+| Cadastre term values `0 / 0.6 / 1`, class cut-off `50 %` of footprint, farmland floor `ag_likelihood >= 0.50` | hand-set | See the cadastre section; not fitted |
 | Sub-zone threshold `20 ha`, seed spacing `~200 m`, min zone `1,000 m2` | hand-set | Chosen so a zone fits one screen at 10 m |
 
 ---
@@ -221,7 +232,8 @@ plots and agricultural land) to add context to the review card. It is a **contex
 - **Mega-blobs.** 8-connected components merge adjacent changes (airports, riverbeds, industrial zones). Sub-zones help review but the official site geometry is still one polygon.
 - **Seasonal and illumination effects.** One date per year; irrigation, snow-free vs. wet soil, and sun angle can change brightness and indices.
 - **Weights/tuning evidence is thin:** 8 dev points for the numeric defaults, 50-70 AI-labelled sites for the feature design. The 26-point check is report-only and small.
-- **The front-end has been compiled and the API tested, but not clicked through in a browser.**
+- **Field-likeness hides some real construction.** In the 26-point check, 4 of the 7 supported detections are tier C and 2 of the 3 misses were suppressed by the same feature (land green in spring 2025). Review tier C when completeness matters.
+- **Front-end testing is manual.** The map compare, side panels and top-20 cards were clicked through in a browser; the exports were checked through the API. There are no automated UI tests.
 
 ---
 

@@ -31,6 +31,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
     WEIGHTS_DIR=/app/weights OUTPUTS_DIR=/app/outputs \
     RASTER_MMAP=1 ANALYZE_CACHE_SIZE=1 MALLOC_ARENA_MAX=2 \
     OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 GDAL_CACHEMAX=32
+RUN apt-get update && apt-get install -y --no-install-recommends libexpat1 && rm -rf /var/lib/apt/lists/*
 RUN useradd --create-home --uid 1000 app
 WORKDIR /app
 COPY requirements.txt ./

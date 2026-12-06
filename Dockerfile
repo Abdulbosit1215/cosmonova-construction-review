@@ -29,7 +29,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     WEIGHTS_DIR=/app/weights \
     OUTPUTS_DIR=/app/outputs
 WORKDIR /app
-# rasterio, pyogrio and pyproj ship manylinux wheels with GDAL/PROJ bundled, so no apt packages are needed
+# rasterio, pyogrio and pyproj ship manylinux wheels with GDAL/PROJ bundled; the rasterio wheel still needs libexpat1
+RUN apt-get update && apt-get install -y --no-install-recommends libexpat1 && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt ./
 RUN pip install -r requirements.txt
 RUN useradd --create-home --uid 1000 app \

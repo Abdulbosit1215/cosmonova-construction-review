@@ -2,6 +2,13 @@
 
 By team **COSMONOVA** for Uzspace Challenge 2.
 
+| Team member | Role |
+|---|---|
+| To‘lqunov Abdulbosit | Team leader |
+| Anvarov Ibrohim | Video maker |
+| Ismoilov Anvarjon | Speaker, PPT maker |
+| Muminova Nargiza | Speaker, PPT maker |
+
 An end-to-end, locally runnable geospatial web application and deep-learning change-detection pipeline for **Uzspace Challenge 2 (New Tashkent / Yangi Toshkent)**. Built for municipal planning, cadastral, and construction oversight officers to prioritize substantial physical construction-related changes between **17 August 2023** and **16 August 2025** across the ~527.0 km² Eastern Perimeter of Tashkent (`01_aoi/pilot_boundary.gpkg`, `EPSG:32642`).
 
 > **Legal & Methodological Guardrail:** Every flagged alert uses `status = requires_review`; analyst triage is a separate column. Satellite imagery detects physical surface alteration only and never establishes legal approval, permitting status, or ownership. All candidate sites represent physical locations only, and OpenStreetMap layers are provided strictly for spatial context.

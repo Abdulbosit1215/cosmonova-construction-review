@@ -1,0 +1,55 @@
+body:has(.review){overflow:auto;background:#0c1016}
+.review{display:grid;height:100dvh;grid-template:66px minmax(0,1fr)/clamp(254px,22vw,350px) minmax(0,1fr) clamp(292px,25vw,380px);font-size:14px;color:#f2f6fb}
+.review header{display:flex;align-items:center;gap:18px;padding:0 22px;grid-column:1/-1;border-bottom:1px solid #28323e;background:#06090d}
+.review h1{font-weight:800;letter-spacing:.08em;font-size:16px;margin-right:auto}
+.review h1 span{font-weight:500;color:#adc0d8;margin-left:14px;letter-spacing:0}
+.review header a,.review .geo button{display:flex;align-items:center;gap:7px}
+.review header a{color:#badbff}
+.review h2{font-weight:700;text-transform:capitalize;font-size:22px;letter-spacing:-.03em;line-height:1.25}
+.review h3{font-weight:700;margin-block:24px 10px}
+.review aside,.review section{min-width:0;overflow:auto;padding:22px 20px}
+.review aside{display:flex;flex-direction:column;padding-bottom:0}
+.review :is(p,small){color:#b4c1d3;font-size:13px;line-height:1.6}
+.review small{display:block;font-size:12px}
+.review p{margin-block:9px 16px}
+.review section>p:first-child{margin-top:0;color:#9cc3ff}
+.review .search,.review nav button,.review .spots button{display:flex;background:#171f2a;align-items:center;border:1px solid #314154;gap:8px;border-radius:6px;padding:9px 11px}
+.review .search{margin:19px 0 12px}
+.review .search input{flex:1;min-width:0;width:100%}
+.review nav,.review .spots{display:flex;gap:6px;flex-wrap:wrap}
+.review nav button{justify-content:center;flex:1;padding:6px;font-size:13px}
+.review .spots button{font-size:12px}
+.review i{width:9px;height:9px;border-radius:50%}
+.review button:hover,.review button[aria-pressed=true]{background:#1e344f;color:white;border-color:#669be0}
+.review .list{overflow:auto;scrollbar-width:thin;margin-inline:-12px;padding-inline:3px}
+.review .list button{display:flex;align-items:center;gap:12px;width:100%;padding:12px 9px;text-align:left;font-variant-numeric:tabular-nums;border-top:1px solid #263444}
+.review .list button span:last-child{margin-left:auto;color:#bdccde;font-size:12px}
+.review dl{display:grid;grid-template-columns:auto 1fr;margin-top:20px;gap:11px 8px;font-size:13px}
+.review dt{color:#aab8cc}
+.review dd{text-align:right;font-variant-numeric:tabular-nums}
+.review .pair{position:relative;aspect-ratio:1;margin-bottom:10px;overflow:hidden;border-radius:5px}
+.review .pair img,.review .pair input{position:absolute;inset:0;width:100%;height:100%}
+.review .pair span{position:absolute;inset-block:0;width:2px;background:white}
+.review .pair b{position:absolute;top:9px;left:9px;background:#090e1bdd;padding:3px 7px;font-size:11px}
+.review .pair b+b{left:auto;right:9px}
+.review .pair input{opacity:0;cursor:ew-resize}
+.review .pair:focus-within,.review button:focus-visible{outline:2px solid #9cc3ff;outline-offset:2px}
+.review .geo{position:relative;isolation:isolate;min-height:0}
+.geocanvas{position:absolute;inset:0}
+.geocanvas .leaflet-tile-pane{filter:invert(1) hue-rotate(175deg) saturate(.36) brightness(1.25)}
+.review .geo button,.review .warning{position:absolute;z-index:500;right:12px;background:#0d1523ed;border:1px solid #65768e;color:white;padding:8px 12px;font-size:13px;border-radius:6px}
+.review .full{top:12px}
+.review .zoom{bottom:34px}
+.review .warning{bottom:86px;left:10px}
+@media(max-width:860px){
+  .review{display:flex;height:auto;flex-direction:column}
+  .review header{order:0;min-height:58px;padding:0 14px;gap:12px;font-size:13px}
+  .review header img{width:32px}
+  .review h1{font-size:14px}
+  .review h1 span{display:none}
+  .review .geo{order:1;height:43svh;min-height:280px}
+  .review section{order:2;overflow:visible}
+  .review .pair{max-width:380px;margin-inline:auto}
+  .review aside{order:3;padding-bottom:16px;border-top:1px solid #354254}
+  .review .list{max-height:380px}
+}

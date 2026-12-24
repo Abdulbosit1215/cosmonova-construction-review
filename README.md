@@ -2,6 +2,17 @@
 
 By team **COSMONOVA** for Uzspace Challenge 2.
 
+**[Explore the public map](https://frontend-amber-beta-80.vercel.app/)** · Search the ranked sites, filter by tier and compare four locations in August 2023 and August 2025. These are candidates for human review. The public map shows a saved result and does not run the model.
+
+<details>
+<summary>Rebuild the public map</summary>
+
+Run `python tools/public_map.py` from the repository root to refresh the map from `outputs/review_queue.csv`. In `frontend`, run `npm ci`, `npm run build -- --mode public-demo`, then `npm run preview`. Vercel uses this build mode. The standard build still uses the Python API for live analysis.
+
+The four image pairs are from the [profile gallery](https://github.com/Abdulbosit1215/Abdulbosit1215/tree/e1a588ffbacab919854a2205d705182e9bcd4576/assets/src/sites) and contain modified Copernicus Sentinel data (2023 and 2025).
+
+</details>
+
 | Team member | Role |
 |---|---|
 | To‘lqunov Abdulbosit | Team leader |

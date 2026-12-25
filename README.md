@@ -163,7 +163,7 @@ Relative paths are resolved from the repo root. `.env.example` lists them. The d
 | Correctly unchanged | 10 | VAL-11 to VAL-20 | Vegetated and urban controls, 47-664 m from the nearest site. Closest: **VAL-14**, 47 m from the edge of `CHG-0041` (spectral 0.16 at the point). |
 | Uncertain cases | 6 | VAL-21 to VAL-26 | All six have `suggested_label = uncertain` (ambiguous bare soil or very small patches, reference patch 0-300 m2). **VAL-21** is 15 m from `CHG-0783` (spectral 0.70, dNDBI -0.34), just outside the 10 m rule; **VAL-24** has a +5.4 dB VV rise but almost no optical change. |
 
-What the check shows: no false positives at this sample, and the misses and the tier-C detections share one cause, construction on land that was cropland in spring 2025. Values above are read from the cached rasters at each point (`prob_btc_oscd`, `spectral_score`, `field_pixel`, `ndvi_spring`) and from the pack's own `s1_vv_diff_db` column; Sentinel-1 is not used by the detector.
+The sample had ten unchanged controls and no false positives. Of the three missed changes, VAL-02 and VAL-03 had strong field signatures in spring. VAL-06 had a weak optical signal despite a change in radar backscatter. The values above come from the cached rasters at each point (`prob_btc_oscd`, `spectral_score`, `field_pixel`, `ndvi_spring`) and the data pack’s `s1_vv_diff_db` column. The detector uses optical imagery only.
 
 ### Precision audit of the ranked queue (`audit/`)
 
@@ -177,7 +177,7 @@ The 26 points say little about the queue as a whole, so ranked sites were inspec
 | 50 | 30 | 16 | 4 | 0.60 (0.46-0.72) | 0.88 | 0.48 |
 
 - **By tier (all 141 labelled sites of the current queue, not a random sample):** tier A: 38 construction, 14 not construction, 34 uncertain; tier B: 0 / 9 / 3; tier C: 1 / 38 / 4. Tier C (811 sites) is overwhelmingly harvested or fallow fields, which is why it is ranked last.
-- **The one construction site found in tier C** (`CHG-0460`, 3.6 ha) is a real loss: it was demoted because the land was green in spring. Construction that started on cropland *after* the 3 May 2025 spring scene looks field-like to this feature. Check tier C when completeness matters more than reviewer time.
+- **Construction after spring planting can be overlooked.** [VAL-02 and VAL-03](outputs/validation_results.csv#L3-L4) were labelled as changes and were both missed. The field penalty reduced the spectral evidence at these validation points. A check confined to tier C cannot recover a point the detector never flagged. Review spring-green areas independently when completeness matters. The [current review queue](outputs/review_queue.csv#L461) lists `CHG-0460` as tier A, 2,400 m² (0.24 ha). The earlier 3.6 ha tier C example cannot be matched to this export by ID.
 - **Beyond rank 50:** a stratified draw of 12 sites (3 each from ranks 51-100, 101-300, 301-800, 801-end) gave 2 construction, 3 uncertain and 7 not construction (harvested fields, tiny specks near buildings). The long tail is mostly agriculture and small noise; work the queue from the top.
 - **Before the upgrade** (`audit/audit_labels_A.csv`, old queue): of the top 20, 1 was construction, 17 not construction, 2 uncertain. Same labeler, different rank list, so read it as a rough before/after, not a controlled test.
 - **Top-50 uncertain sites** (16) are mostly airport aprons, riverbed excavation and cleared lots at 10 m. Three top-50 sites are 20 ha or more (up to hundreds of ha); for those, review the sub-zone layer rather than the single blob.
